@@ -1,0 +1,33 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relief3D · Explorer une chaise</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eff2ee;color:#102d31;font:16px/1.5 system-ui,sans-serif}main{margin:4vh auto;padding:0 5vw;max-width:1120px}header,footer,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,footer{justify-content:space-between}header{border-bottom:1px solid #b8c8c1;padding-bottom:16px}strong{font-size:22px;letter-spacing:-1px}b{color:#13705f}h1{font-size:clamp(28px,4vw,46px);line-height:1.15;letter-spacing:-.04em;margin:28px 0 10px}p{margin:8px 0 20px}section{position:relative;border-radius:20px;background:radial-gradient(ellipse at 52% 45%,#1a414b,#081f28);overflow:hidden;color:#d8faf0}canvas{display:block;width:100%;height:clamp(320px,54vh,670px);cursor:grab;touch-action:none}canvas:active{cursor:grabbing}aside{position:absolute;top:18px;left:22px;font:14px monospace;color:#98eed6;pointer-events:none}button{font:inherit;cursor:pointer;padding:7px 15px;border:1px solid #a1b8b2;border-radius:22px;background:transparent;color:inherit}button[aria-pressed=true],button:hover{background:#115b50;color:#fff}footer{padding:16px 0}small{color:#466660}#xyz{font-family:monospace}
+</style>
+<main><header><strong>Relief<b>3D</b></strong><small>Projet 06 &nbsp; / &nbsp; IA générative visuelle</small></header>
+<h1>Une chaise en points</h1><p>Fais glisser la chaise pour la tourner. Réduis le nombre de points et observe les pieds et le dossier.</p>
+<section><aside id="count"></aside><canvas tabindex="0" aria-label="Chaise 3D, rotation avec les flèches du clavier"></canvas></section>
+<footer><nav><button data-n="128">128</button><button data-n="512">512</button><button data-n="1024" aria-pressed="true">1 024</button><button id="reset">Recentrer</button></nav><span id="xyz"></span></footer>
+<small>Illustration géométrique construite avec six blocs. Aucun modèle entraîné. Les couleurs indiquent la hauteur.</small></main>
+<script>
+const pts=/*XYZ*/[],c=document.querySelector('canvas'),g=c.getContext('2d');
+let yaw=.63,pitch=.32,n=1024,last=null;
+function draw(){
+const w=c.clientWidth,h=c.clientHeight,r=window.devicePixelRatio||1;
+c.width=w*r;c.height=h*r;g.scale(r,r);
+let s=Math.min(w*.53,h*.37);
+const coords=pts.slice(0,n).map(([x,y,z])=>{
+let a=x*Math.cos(yaw)-y*Math.sin(yaw),b=x*Math.sin(yaw)+y*Math.cos(yaw);
+return [w/2+s*a,h*.53-s*(z*Math.cos(pitch)+b*Math.sin(pitch)),b*Math.cos(pitch)-z*Math.sin(pitch),z]});
+coords.sort((a,b)=>b[2]-a[2]);
+for(const [x,y,d,z] of coords){g.fillStyle=z>.08?'#ffbc78':z<-.1?'#77c9f5':'#70efd2';g.globalAlpha=Math.min(1,.82-.25*d);g.beginPath();g.arc(x,y,Math.max(1.8,s*.014),0,2*Math.PI);g.fill()}
+document.querySelector('#count').textContent=n+' points';
+document.querySelector('#xyz').textContent='Matrice '+n+' × 3  (x, y, z)';
+}
+c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);last=[e.clientX,e.clientY]};
+c.onpointermove=e=>{if(last){yaw+=(e.clientX-last[0])*.012;pitch+=(e.clientY-last[1])*.012;last=[e.clientX,e.clientY];draw()}};
+c.onpointerup=c.onpointercancel=c.onlostpointercapture=()=>{last=null};
+c.onkeydown=e=>{if(e.key.startsWith('Arrow')){e.preventDefault();yaw+=.1*((e.key==='ArrowRight')-(e.key==='ArrowLeft'));pitch+=.1*((e.key==='ArrowDown')-(e.key==='ArrowUp'));draw()}};
+document.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{n=+b.dataset.n;document.querySelectorAll('[data-n]').forEach(q=>q.setAttribute('aria-pressed',q===b));draw()});
+document.querySelector('#reset').onclick=()=>{yaw=.63;pitch=.32;draw()};
+window.onresize=draw;draw();
+</script></html>

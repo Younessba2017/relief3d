@@ -1,0 +1,23 @@
+{
+  "seed": 42,
+  "classes": [
+    "chair",
+    "sofa"
+  ],
+  "points": 1024,
+  "per_class": {
+    "train": 225,
+    "val": 25,
+    "test": 50
+  },
+  "vram_max_gb": 12,
+  "capture": {
+    "views_per_ring": 24,
+    "rings": 3,
+    "holdout_per_ring": [
+      4,
+      12,
+      20
+    ]
+  }
+}
