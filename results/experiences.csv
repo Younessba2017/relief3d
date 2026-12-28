@@ -1,1 +1,9 @@
 date,auteur,commit,experience,modele,classe_ou_scene,partition,graine,gpu,resolution,pic_vram_go,temps_s,nb_gaussiennes,taille_mo,fps,psnr_db,ssim,chamfer,mmd_cd,couverture,notes
+2026-12-27,,,premiere_version,CVAE beta 0.001,chair+sofa,test,42,Colab,1024 points,0.254,8.08,,,,,,,0.01431,0.05,Espace latent effondré
+2026-12-27,,,beta_1e-5_g42,CVAE beta 0.00001 + prior appris,chair+sofa,test,42,CPU,1024 points,,2545.8,,,,,,,0.01055,0.308,"Moyenne des deux classes, 5 séries de tirages"
+2026-12-27,,,beta_1e-5_g43,CVAE beta 0.00001 + prior appris,chair+sofa,test,43,CPU,1024 points,,1602.9,,,,,,,0.0109,0.332,"Moyenne des deux classes, 5 séries de tirages"
+2026-12-27,,,beta_1e-5_g44,CVAE beta 0.00001 + prior appris,chair+sofa,test,44,CPU,1024 points,,1613.8,,,,,,,0.01058,0.322,"Moyenne des deux classes, 5 séries de tirages"
+2026-12-27,,,compression,gaussiennes float32 elagage 0%,chaussure,test 5 vues,14,CPU,512x288,,,18155,1.163,,23.762,0.8093,,,,
+2026-12-27,,,compression,gaussiennes float16 elagage 0%,chaussure,test 5 vues,14,CPU,512x288,,,18155,0.582,,23.762,0.8092,,,,
+2026-12-27,,,compression,gaussiennes float32 elagage 20%,chaussure,test 5 vues,14,CPU,512x288,,,14524,0.931,,22.748,0.7769,,,,
+2026-12-27,,,compression,gaussiennes float16 elagage 20%,chaussure,test 5 vues,14,CPU,512x288,,,14524,0.466,,22.747,0.7768,,,,

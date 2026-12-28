@@ -1,0 +1,10 @@
+{
+  "sorties": "outputs/generation",
+  "commun": {"epochs": 200, "batch": 16, "lr": 0.001, "montee": 0.3, "latent": 32, "largeur": 256},
+  "essais": {
+    "beta_1e-3": {"beta": 0.001},
+    "beta_1e-4": {"beta": 0.0001},
+    "beta_3e-5": {"beta": 0.00003},
+    "beta_1e-5": {"beta": 0.00001}
+  }
+}

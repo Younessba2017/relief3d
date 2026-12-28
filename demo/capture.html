@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src blob:; media-src blob:; connect-src 'none'">
+<title>Relief3D · Extraction de vues</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1080px;padding:24px;background:#f1f4ef;color:#102f34;font:16px/1.55 system-ui,sans-serif}
+header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #c0d2ce;padding-bottom:16px}
+strong{font-size:23px;letter-spacing:-1px}b,small{color:#17685c}h1{font-size:clamp(28px,4vw,42px);letter-spacing:-.04em;line-height:1.15;margin:28px 0 8px}
+p{margin:8px 0 18px}section{background:white;display:grid;grid-template-columns:1fr 1fr;gap:22px;border-radius:18px;padding:20px}
+video{width:100%;background:#0a232c;border-radius:12px;max-height:360px;min-height:180px;align-self:center}
+label{display:block;font-weight:650}input{max-width:100%;margin:9px 0}
+button,a,input::file-selector-button{font:inherit;cursor:pointer;border:none;border-radius:24px;padding:10px 17px;margin:5px 6px 6px 0;background:#125c52;color:white;text-decoration:none}
+input::file-selector-button{background:#d9ede5;color:#104a43}button:disabled{opacity:.45;cursor:default}a{display:inline-block;background:#ffbd78;color:#192d30;font-weight:bold}
+[hidden]{display:none!important}progress{width:100%;accent-color:#13705f;margin-top:14px}#status{font-size:15px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:12px}figure{margin:0}img{width:100%;border-radius:8px;display:block}
+figcaption{font-size:13px;margin-top:3px}h2{font-size:20px;margin:25px 0 4px}
+@media(max-width:700px){section{grid-template-columns:1fr}body{padding:14px}header small{font-size:11px}}
+</style>
+<header><strong>Relief<b>3D</b></strong><small>Traitement local · Sans envoi de la vidéo</small></header>
+<main>
+<h1>De la vidéo aux 72 vues</h1>
+<p>Filme trois tours continus à des hauteurs différentes, à vitesse régulière. La chaussure et le décor restent immobiles.</p>
+<section>
+<video id="film" muted playsinline controls preload="auto"></video>
+<div>
+<label for="file">Choisis la vidéo originale</label>
+<input type="file" id="file" accept="video/*,.mov,.mp4">
+<div id="info">Format conseillé · MP4 H.264, 1080p, 30 images/s.</div>
+<progress id="bar" value="0" max="72"></progress>
+<div id="status" role="status">En attente de la vidéo.</div>
+<button id="run" disabled>Extraire les 72 vues</button>
+<a id="save" hidden download="Relief3D_72_vues.zip">Télécharger le ZIP</a>
+</div>
+</section>
+<h2>Contrôle des images</h2>
+<p>Vérifie la netteté, le cadrage et la continuité. Le programme compare trois images par intervalle et conserve celle dont les contours sont les plus marqués au centre. Les neuf vues réservées servent à évaluer le rendu.</p>
+<div id="grid"></div>
+<small>Les images sont enregistrées en JPEG, avec un grand côté de 1 280 pixels au maximum. Le fichier CSV indique les instants retenus. Les vues doivent ensuite être alignées avant la reconstruction.</small>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const film=$('film'), file=$('file'), run=$('run'), bar=$('bar'), save=$('save'), grid=$('grid');
+const statusText=s=>{$('status').textContent=s};
+const urls=[];
+let movie;
+function reset(){
+  urls.splice(0).forEach(url=>URL.revokeObjectURL(url));
+  grid.replaceChildren();save.hidden=true;save.removeAttribute('href');bar.value=0;
+}
+function keep(blob){const url=URL.createObjectURL(blob);urls.push(url);return url}
+function canvas(w,h){
+  const c=document.createElement('canvas');c.width=w;c.height=h;
+  return c.getContext('2d',{willReadFrequently:true,alpha:false});
+}
+function sharpness(data,w,h){
+  let sum=0,squares=0,count=0;
+  for(let y=Math.floor(h*.18);y<h*.82;y++){
+    for(let x=Math.floor(w*.18);x<w*.82;x++){
+      const i=(y*w+x)*4+1;
+      const v=4*data[i]-data[i-4]-data[i+4]-data[i-w*4]-data[i+w*4];
+      sum+=v;squares+=v*v;count++;
+    }
+  }
+  return squares/count-(sum/count)**2;
+}
+function seek(t){
+  return new Promise((resolve,reject)=>{
+    const finish=err=>{
+      clearTimeout(timer);film.removeEventListener('seeked',ok);film.removeEventListener('error',fail);
+      if(err)reject(err);else resolve();
+    };
+    const ok=()=>finish(),fail=()=>finish(Error('Lecture impossible. Essaie un MP4 H.264 ou une autre vidéo.'));
+    const timer=setTimeout(fail,15000);
+    film.addEventListener('seeked',ok);film.addEventListener('error',fail);
+    film.currentTime=t;
+  });
+}
+function jpeg(ctx,quality){
+  return new Promise((resolve,reject)=>ctx.canvas.toBlob(b=>b?resolve(b):reject(Error('Échec JPEG.')),'image/jpeg',quality));
+}
+const crcTable=Uint32Array.from({length:256},(_,v)=>{
+  for(let i=0;i<8;i++)v=(v>>>1)^((v&1)?0xedb88320:0);
+  return v>>>0;
+});
+function crc32(bytes){
+  let c=0xffffffff;
+  for(const b of bytes)c=(c>>>8)^crcTable[(c^b)&255];
+  return (c^0xffffffff)>>>0;
+}
+// Archive ZIP sans recompression des JPEG.
+function pack(entries){
+  let offset=0,total=0;
+  const body=[],central=[];
+  for(const [path,bytes] of entries){
+    const name=new TextEncoder().encode(path);
+    const local=new Uint8Array(30+name.length),h=new DataView(local.buffer);
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(12,33,true);
+    h.setUint32(14,crc32(bytes),true);h.setUint32(18,bytes.length,true);h.setUint32(22,bytes.length,true);
+    h.setUint16(26,name.length,true);local.set(name,30);
+    const dir=new Uint8Array(46+name.length),d=new DataView(dir.buffer);
+    d.setUint32(0,0x02014b50,true);d.setUint16(4,20,true);dir.set(local.subarray(4,30),6);
+    d.setUint32(42,offset,true);dir.set(name,46);
+    body.push(local,bytes);central.push(dir);offset+=local.length+bytes.length;total+=dir.length;
+  }
+  const end=new Uint8Array(22),d=new DataView(end.buffer);
+  d.setUint32(0,0x06054b50,true);d.setUint16(8,entries.length,true);d.setUint16(10,entries.length,true);
+  d.setUint32(12,total,true);d.setUint32(16,offset,true);
+  return new Blob([...body,...central,end],{type:'application/zip'});
+}
+function plan(i,duration){
+  return {name:'vue_'+String(i+1).padStart(3,'0')+'.jpg',
+    times:[.28,.5,.72].map(x=>duration*(i+x)/72),
+    split:[4,12,20].includes(i%24+1)?'test':'train'};
+}
+file.onchange=()=>{
+  reset();run.disabled=true;film.pause();
+  if(movie)URL.revokeObjectURL(movie);
+  if(!file.files.length)return;
+  movie=URL.createObjectURL(file.files[0]);statusText('Lecture…');film.src=movie;
+};
+film.onerror=()=>{run.disabled=true;statusText('Vidéo illisible. Essaie le format MP4 H.264.')};
+film.onloadeddata=()=>{
+  const t=film.duration;
+  $('info').textContent=film.videoWidth+' × '+film.videoHeight+' pixels · '+t.toFixed(1)+' s';
+  if(!Number.isFinite(t)||t<5||!film.videoWidth){statusText('Choisis une vidéo complète de 45 à 75 secondes.');return}
+  statusText(t<35?'Vidéo courte. Vérifie que les angles sont suffisamment variés.':'Vidéo prête.');run.disabled=false;
+};
+run.onclick=async()=>{
+  reset();run.disabled=file.disabled=true;film.pause();film.controls=false;
+  const w=film.videoWidth,h=film.videoHeight,s=Math.min(1,1280/Math.max(w,h));
+  const W=Math.round(w*s),H=Math.round(h*s);
+  const full=canvas(W,H),mini=canvas(320,Math.max(16,Math.round(320*h/w)));
+  const entries=[],rows=['file,time_s,sharpness,split,width,height'];
+  try{
+    for(let i=0;i<72;i++){
+      const {name,times,split}=plan(i,film.duration);
+      statusText('Sélection de la vue '+(i+1)+' sur 72…');
+      let best=-1,stamp=0;
+      for(const t of times){
+        await seek(t);
+        mini.drawImage(film,0,0,320,mini.canvas.height);
+        const score=sharpness(mini.getImageData(0,0,320,mini.canvas.height).data,320,mini.canvas.height);
+        if(score>best){best=score;stamp=t;full.drawImage(film,0,0,W,H)}
+      }
+      const pic=await jpeg(full,.95);
+      entries.push(['images/'+name,new Uint8Array(await pic.arrayBuffer())]);
+      rows.push([name,stamp.toFixed(4),best.toFixed(2),split,W,H].join(','));
+      mini.drawImage(full.canvas,0,0,320,mini.canvas.height);
+      const fig=document.createElement('figure'),img=new Image(),caption=document.createElement('figcaption');
+      img.src=keep(await jpeg(mini,.86));img.alt=name;
+      caption.textContent='Vue '+(i+1)+(split==='test'?' · réservée':'');
+      fig.append(img,caption);grid.append(fig);bar.value=i+1;
+    }
+    entries.push(['vues.csv',new TextEncoder().encode(rows.join('\n')+'\n')]);
+    save.href=keep(pack(entries));save.hidden=false;
+    statusText('72 JPEG prêts · 63 pour l’entraînement et 9 pour le test. Vérifie les miniatures avant de télécharger.');
+  }catch(err){statusText('Extraction interrompue. '+err.message)}
+  finally{run.disabled=file.disabled=false;film.controls=true}
+};
+</script></html>

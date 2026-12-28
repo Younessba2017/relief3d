@@ -8,22 +8,40 @@ Comment créer de nouveaux meubles en 3D et reproduire les vues d’un objet pho
 
 BACHAR YOUNESS, RIAHI ABOUBAKER, ZAHDAL EL MAHDI et ZARQANE JAMAL.
 
-## Démarrage
+## Ouvrir la démonstration
 
-1. Dans Chrome ou Firefox, utiliser Ctrl + O pour ouvrir `demo/apercu.html` et faire pivoter la chaise. Le dessin est un exemple géométrique, sans apprentissage.
-2. Avec NumPy installé, exécuter `python -m unittest discover -s tests -v` puis `python src/forme.py` à la racine du projet. Le second script régénère un aperçu local dans results.
-3. Ouvrir [Google Colab](https://colab.research.google.com/) avec GPU et importer `notebooks/02_generation.ipynb`. Ce notebook autonome intègre la préparation des données, l’entraînement, l’évaluation et la galerie. Le notebook 01 permet de vérifier uniquement les données.
-4. En parallèle, réaliser le test photo de [la fiche de capture](docs/capture.md).
-5. Suivre [les tâches à créer sur GitHub](docs/equipe.md). Chaque membre utilise son compte, documente ses essais et fait relire ses changements.
+Après extraction du ZIP, ouvrir **demo/index.html** dans Chrome ou Firefox. Toute la démonstration fonctionne hors ligne. Laisser les fichiers du dossier `demo` ensemble. Sous Windows avec Python, un double-clic sur `Lancer_Relief3D.cmd` démarre aussi un serveur local et ouvre le navigateur.
 
-## Deux expériences
+Dans **Générer**, choisir une classe et modifier la graine. Les deux décodeurs calculent les coordonnées dans le navigateur. Dans **Reconstruire**, faire glisser la chaussure et choisir **Comparer les rendus** pour examiner les cinq images de test. **Mesures** rassemble les résultats enregistrés. Le [parcours vidéo](demo/parcours.webm) permet de revoir la scène sans interaction.
 
-- **Génération** — commencer avec 300 chaises et 300 canapés de ModelNet10, 1 024 points XYZ chacun. Comparer une référence simple (un objet représentatif de chaque classe) et un VAE conditionnel compact. Une forme générée doit pouvoir provenir d’un tirage aléatoire et d’une classe, sans objet fourni en entrée.
-- **Reconstruction** — photographier un objet fixe, retrouver les positions des caméras avec COLMAP, puis entraîner Splatfacto. Comparer la scène complète et une version allégée sur les mêmes vues. Une reconstruction par gaussiennes permet de rendre de nouvelles vues. Elle ne fournit pas directement un maillage fermé imprimable.
+[Rapport de huit pages, couverture comprise](report/Relief3D_rapport.pdf) · [Diaporama avec notes](report/Relief3D_soutenance.pptx) · [Diaporama PDF](report/Relief3D_soutenance.pdf) · [Déroulé de la soutenance](report/plan.md)
 
-La chaise réelle et les chaises de ModelNet10 peuvent illustrer le même thème. Les photos forment un jeu séparé. Aucune correspondance exacte entre une photo et un objet du catalogue n’est nécessaire.
+## Tester le modèle et reproduire les expériences
 
-## Première expérience sur des formes procédurales
+- **Inférence rapide sur CPU.** Importer le [notebook 06](notebooks/06_generateur_corrige.ipynb) dans Colab, conserver `REENTRAINER = False` et exécuter toutes les cellules. À la demande, sélectionner `demo/index.html`. En local, le notebook trouve ce fichier automatiquement. NumPy et Matplotlib suffisent. Les sorties conservées proviennent du mode rapide exécuté sur Colab le 28 décembre 2026. Les deux décodeurs y ont généré les nuages de points. Les scores affichés viennent des expériences enregistrées sur le PC.
+- **Réentraînement.** Le notebook 01 prépare ModelNet10. Le notebook 02 entraîne la première version en mode ModelNet10. Placer `Relief3D_ModelNet10.zip` à la racine ou extraire `best.pt` et `modelnet600.npz` dans `outputs/ModelNet10/`. Dans le projet local, passer `REENTRAINER` à `True` dans le notebook 06 pour refaire les six entraînements et l’évaluation dans un répertoire distinct. Prévoir plusieurs heures.
+- **Reconstruction.** Les notebooks 03 et 03b étudient l’alignement. Les notebooks 04 et 05 entraînent les deux versions. Les archives de capture et de poses, nécessaires pour relancer ces expériences, restent hors du dépôt. Voir le [protocole de reconstruction](docs/reconstruction.md).
+- **Environnement local.** Sous Python 3.10, créer un environnement virtuel avec `python -m venv .venv`, l’activer, puis exécuter `python -m pip install -r requirements.txt`. Les notebooks demandent également un environnement Jupyter.
+- **Contrôles.** Pour les deux tests natifs, compiler avec `python -m src.compiler` (Visual C++ x64 sous Windows ou g++ avec OpenMP sous Linux). Lancer `python -m unittest discover -s tests -v`. Sans compilation, ces deux tests sont ignorés.
+
+Les archives de données et les fichiers d’entraînement restent hors Git. Les pages interactives embarquent les paramètres nécessaires à la démonstration. Voir [la fiche des données](data/README.md).
+
+## Résultats principaux
+
+![Avant, après et vrais objets](results/generation/formes.png)
+
+| Test ModelNet10, 50 objets par classe | Première version | Version corrigée | Vrais objets |
+|---|---:|---:|---:|
+| Couverture, chaises | 4,8 % | **35,9 ± 1,0 %** | 56,0 % |
+| Couverture, canapés | 5,2 % | **28,3 ± 1,9 %** | 44,8 % |
+| 1-NNA, chaises (idéal 50 %) | 78,4 % | **60,8 %** | 48,4 % |
+| 1-NNA, canapés (idéal 50 %) | 81,8 % | **59,2 %** | 50,0 % |
+
+Le code latent avait peu d’influence sur la première version. Le modèle corrigé utilise un réseau plus large, une pénalité KL réduite et une distribution apprise par classe. Nous avons choisi le réglage sur la validation. La couverture moyenne des deux classes passe de 5,0 % à 32,1 % sur trois entraînements. Le modèle de la démonstration (graine 42) atteint 30,8 %. Les formes restent proches des objets d’apprentissage et leurs pieds sont irréguliers. Voir [le détail et les limites](results/generation/README.md).
+
+Pour la chaussure, le stockage sur 16 bits réduit le fichier de 1 163 à 582 ko. Le PSNR varie d’environ 0,0005 dB et reste à 23,76 dB après arrondi. L’élagage de 20 % des gaussiennes accélère le rendu CPU de 19 % à 512 × 288, au prix de 1,01 dB. Voir [la comparaison](results/compression/courbe.csv).
+
+## Expérience préliminaire sur des formes procédurales
 
 Ouvrir `demo/generation.html` dans un navigateur pour comparer les tirages du modèle et le représentant de chaque catégorie. Les tirages sont enregistrés à l’avance.
 
@@ -42,13 +60,47 @@ Pour chaque catégorie, 50 tirages sont comparés à 50 objets de test. Les tira
 
 Dans un environnement Python avec NumPy et PyTorch, exécuter `python -m src.experience --epochs 12`. Les sorties sont écrites dans `outputs/procedural`. Versions testées sur CPU — NumPy 2.2.6 et PyTorch 2.14.1. Les graines sont 42 pour les formes et l’entraînement, 2026 pour les tirages. Les résultats peuvent varier selon le matériel.
 
-### Travaux à terminer
+## Reconstruction partielle de la chaussure
 
-Les chiffres ci-dessus concernent exclusivement le jeu procédural. Les expériences ModelNet10 et la reconstruction photographique par Gaussian Splatting restent à réaliser.
+Ouvrir `demo/reconstruction.html` dans Chrome. **Explorer en 3D** recalcule les projections quand la caméra se déplace. **Comparer les rendus** permet de placer la photo ou le premier prototype à gauche du séparateur et la version complète ou allégée à droite. Les cinq comparaisons sont préenregistrées. La vidéo `demo/parcours.webm` suit une trajectoire calculée sur le modèle complet.
+
+COLMAP a aligné 44 vues sur 72 et produit 4 604 points avec une erreur moyenne de reprojection de 0,7399 pixel. Les vues 27 à 54 sont absentes de cette composante. La reconstruction couvre surtout un côté et la pointe. Les images de test contribuent à la géométrie COLMAP. Seules les 39 images d’entraînement alignées fournissent les couleurs pour l’initialisation et l’optimisation du modèle.
+
+### Deuxième expérience avec gaussiennes orientées
+
+La deuxième version apprend les positions, les covariances 3D, les couleurs et les opacités. Elle ajoute des points dans les zones peu couvertes et dédouble certains ellipsoïdes pendant l’apprentissage. À résolution égale de 256 × 144, le PSNR moyen passe de 19,54 à 23,75 dB et le SSIM de 0,582 à 0,824 sur les cinq mêmes vues. Ce gain s’accompagne d’un modèle plus volumineux. Le moteur de rendu et le nombre de fils de calcul ont également changé.
+
+| Version à 512 × 288 | Gaussiennes | Octets NPZ | PSNR | SSIM | Images/s CPU |
+|---|---:|---:|---:|---:|---:|
+| Complète | 18 155 | 1 162 900 | 23,76 dB | 0,809 | 11,76 |
+| Allégée | 14 524 | 930 516 | 22,75 dB | 0,777 | 14,00 |
+
+Les débits médians proviennent de huit séries alternées après échauffement avec le moteur natif, hors écritures disque. La vitesse dans le navigateur dépend du matériel. L’allègement réduit le fichier de 19,98 % avec une baisse de fidélité visible sur certains bords. Les variations d’éclairage et les détails fins du bois restent difficiles. Les cinq photos de test ont déjà servi à examiner le premier prototype. La comparaison reste exploratoire et concerne cet objet.
+
+Pour reproduire cette expérience, exécuter `notebooks/05_reconstruction_dense.ipynb` sur Colab CPU avec les deux ZIP. Voir [le protocole local](docs/reconstruction.md), [les cinq vues](results/dense/comparaison_512.png), [les scores individuels](results/dense/par_vue.csv) et [les chronométrages](results/dense/mesures.json).
+
+### Première expérience avec gaussiennes isotropes
+
+Le prototype PyTorch du notebook 04 projette des gaussiennes isotropes à centres fixes. Il apprend les couleurs, rayons et opacités durant 1 200 itérations. Chaque pixel utilise les 16 centres projetés les plus proches, composés par profondeur.
+
+| Modèle | Gaussiennes | Octets NPZ | PSNR moyen | SSIM moyen | Images/s CPU |
+|---|---:|---:|---:|---:|---:|
+| Complet | 4 604 | 147 830 | 19,54 dB | 0,582 | 6,51 |
+| Allégé | 3 683 | 118 358 | 19,28 dB | 0,570 | 5,10 |
+
+Retirer les 921 gaussiennes les moins opaques réduit la taille de 19,94 %. La vitesse médiane baisse sur cette exécution et les durées varient entre séries. Aucun gain de vitesse démontré.
+
+Les mesures portent sur cinq vues de 256 × 144 pixels. Après échauffement, six séries alternent l’ordre de passage. Les temps incluent la projection, la recherche des voisins et la composition sur quatre fils CPU, hors écritures de fichiers. Voir [les rendus](results/chaussure/comparaison.png), [les mesures par vue](results/chaussure/par_vue.csv) et [les chronométrages](results/chaussure/metriques.json).
+
+## Limites et suites
+
+- Reprendre la capture pour couvrir le talon et le côté opposé de la chaussure.
+- Utiliser tous les objets de ModelNet10 et une perte qui contrôle la répartition des points.
+- Comparer le moteur 3D à une implémentation de référence.
 
 ## Repères
 
-- Guide étudiant, pages 2–3 et 9. Remise attendue avec historique GitHub hebdomadaire, mesures et images, démo interactive et courte vidéo, rapport de 6 à 8 pages et oral de 10 minutes.
 - [Évaluation](docs/evaluation.md) et [plan de restitution](report/plan.md).
 - [Origine des données](data/README.md) et [documentation des modèles](docs/modeles.md).
-- Paramètres proposés dans `configs/depart.json`. Le notebook autonome inclut ses propres valeurs par défaut. Synchroniser les changements avant chaque expérience.
+- Réglages du générateur corrigé dans `configs/generation.json`. `configs/depart.json` décrit le cadrage initial.
+- [Réflexion éthique](docs/ethique.md), [licences](docs/licences.md) et [rapport](report/Relief3D_rapport.pdf).

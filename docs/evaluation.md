@@ -1,4 +1,24 @@
-# Protocole expérimental proposé
+# Évaluation de Relief3D
+
+## Génération sur ModelNet10
+
+Les deux classes contiennent chacune 225 objets d’apprentissage, 25 de validation et 50 de test. Le choix du poids de la KL repose sur [quatre essais de validation](../results/generation/validation.csv). Les trois entraînements retenus utilisent β = 0,00001. Chaque modèle produit cinq séries de 50 tirages par catégorie sur le test.
+
+Pour chaque paire de nuages, la distance de Chamfer additionne les deux moyennes des distances au carré au plus proche voisin. La couverture compte la fraction des objets de test désignés par au moins un tirage. La MMD-CD mesure la distance moyenne de chaque objet de test au tirage le plus proche. Le 1-NNA exclut le point lui-même pour distinguer les deux populations de formes. La diversité compare les paires de tirages distincts.
+
+La référence empirique remplace les tirages par 50 meubles d’apprentissage sans remise. La colonne interne `plafond` désigne ce contrôle. Sa valeur dépend de l’échantillon choisi. Le [bilan](../results/generation/README.md) détaille la dispersion et la proximité des objets d’apprentissage.
+
+## Reconstruction
+
+COLMAP a retrouvé les poses de 44 images, dont cinq réservées à l’évaluation des couleurs. Ces cinq vues ont contribué à la géométrie et ont déjà été consultées pendant les essais. Les comparaisons portent sur la même scène. Les [mesures par vue](../results/dense/par_vue.csv) indiquent le PSNR et le SSIM aux deux résolutions.
+
+Le moteur C++ sur processeur projette les gaussiennes orientées. Après échauffement, le [chronométrage](../results/dense/mesures.json) compare les versions complète et élaguée en alternance sur huit séries de cinq vues. Le débit publié est la médiane des séries, hors écritures disque. Le graphe de [compression](../results/compression/courbe.csv) compare les fichiers en 16 et 32 bits. Le calcul repasse en 32 bits au chargement.
+
+## Protocole envisagé au départ
+
+Les notes suivantes décrivent les options initiales, dont Splatfacto et le chronométrage GPU. Les expériences finales suivent le protocole CPU ci-dessus.
+
+<details><summary>Consulter le protocole initial</summary>
 
 ## 1. Génération de formes
 
@@ -22,3 +42,5 @@ Calculer les distances par blocs pour limiter la mémoire. Ne pas utiliser une c
 5. Calculer la réduction de taille avec 100 × (1 − taille allégée / taille initiale). Comparer les détails perdus avec un gros plan. Ne pas présumer d’un gain en FPS.
 
 Consigner chaque essai dans results/experiences.csv. Versions de référence, essais et résultats définitifs doivent rester identifiables.
+
+</details>

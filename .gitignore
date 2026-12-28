@@ -25,6 +25,12 @@ outputs/
 wandb/
 runs/
 photos/
+*.mp4
+*.mov
+*.m4v
+*.webm
+!demo/parcours.webm
+Relief3D_72_vues/
 results/apercu.html
 .DS_Store
 Thumbs.db

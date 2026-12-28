@@ -1,0 +1,87 @@
+{
+  "train_s": 26.82858609998948,
+  "steps": 1200,
+  "k": 16,
+  "W": 256,
+  "device": "cpu",
+  "torch": "2.14.1+cpu",
+  "alignment": {
+    "pycolmap": "4.2.1",
+    "vues_alignees": 44,
+    "total": 72,
+    "points_3d": 4604,
+    "erreur_reprojection_px": 0.7399,
+    "vues_absentes": [
+      "vue_027.jpg",
+      "vue_028.jpg",
+      "vue_029.jpg",
+      "vue_030.jpg",
+      "vue_031.jpg",
+      "vue_032.jpg",
+      "vue_033.jpg",
+      "vue_034.jpg",
+      "vue_035.jpg",
+      "vue_036.jpg",
+      "vue_037.jpg",
+      "vue_038.jpg",
+      "vue_039.jpg",
+      "vue_040.jpg",
+      "vue_041.jpg",
+      "vue_042.jpg",
+      "vue_043.jpg",
+      "vue_044.jpg",
+      "vue_045.jpg",
+      "vue_046.jpg",
+      "vue_047.jpg",
+      "vue_048.jpg",
+      "vue_049.jpg",
+      "vue_050.jpg",
+      "vue_051.jpg",
+      "vue_052.jpg",
+      "vue_053.jpg",
+      "vue_054.jpg"
+    ],
+    "train": 39,
+    "test": 5
+  },
+  "test": [
+    "vue_004.jpg",
+    "vue_012.jpg",
+    "vue_020.jpg",
+    "vue_060.jpg",
+    "vue_068.jpg"
+  ],
+  "threads_cpu": 4,
+  "H": 144,
+  "complet": {
+    "gaussiennes": 4604,
+    "octets": 147830,
+    "psnr_db": 19.543803617157504,
+    "ssim": 0.5820518740160969,
+    "series_fps": [
+      4.659989895260372,
+      6.725390082673253,
+      6.969608603535751,
+      8.679918124024889,
+      6.29423747463462,
+      5.556608224079108
+    ],
+    "fps_cpu": 6.509813778653937
+  },
+  "allege": {
+    "gaussiennes": 3683,
+    "octets": 118358,
+    "psnr_db": 19.280083227225415,
+    "ssim": 0.5699754236417794,
+    "series_fps": [
+      5.138324201279972,
+      6.082927825123564,
+      4.647744644761093,
+      5.40755673611601,
+      4.999944500629996,
+      5.053710328009575
+    ],
+    "fps_cpu": 5.0960172646447734
+  },
+  "reduction_pct": 19.93641344787932
+}
