@@ -14,13 +14,13 @@ Après extraction du ZIP, ouvrir **demo/index.html** dans Chrome ou Firefox. Tou
 
 Dans **Générer**, choisir une classe et modifier la graine. Les deux décodeurs calculent les coordonnées dans le navigateur. Dans **Reconstruire**, faire glisser la chaussure et choisir **Comparer les rendus** pour examiner les cinq images de test. **Mesures** rassemble les résultats enregistrés. Le [parcours vidéo](demo/parcours.webm) permet de revoir la scène sans interaction.
 
-[Rapport de huit pages, couverture comprise](report/Relief3D_rapport.pdf) · [Diaporama avec notes](report/Relief3D_soutenance.pptx) · [Diaporama PDF](report/Relief3D_soutenance.pdf) · [Déroulé de la soutenance](report/plan.md)
+[Rapport final de huit pages](report/Relief3D_rapport.pdf) · [Version Word et consignes d’édition](report/README.md) · [Diaporama avec notes](report/Relief3D_soutenance.pptx) · [Diaporama PDF](report/Relief3D_soutenance.pdf) · [Déroulé de la soutenance](report/plan.md)
 
 ## Tester le modèle et reproduire les expériences
 
 - **Inférence rapide sur CPU.** Importer le [notebook 06](notebooks/06_generateur_corrige.ipynb) dans Colab, conserver `REENTRAINER = False` et exécuter toutes les cellules. À la demande, sélectionner `demo/index.html`. En local, le notebook trouve ce fichier automatiquement. NumPy et Matplotlib suffisent. Les sorties conservées proviennent du mode rapide exécuté sur Colab le 28 décembre 2026. Les deux décodeurs y ont généré les nuages de points. Les scores affichés viennent des expériences enregistrées sur le PC.
 - **Réentraînement.** Le notebook 01 prépare ModelNet10. Le notebook 02 entraîne la première version en mode ModelNet10. Placer `Relief3D_ModelNet10.zip` à la racine ou extraire `best.pt` et `modelnet600.npz` dans `outputs/ModelNet10/`. Dans le projet local, passer `REENTRAINER` à `True` dans le notebook 06 pour refaire les six entraînements et l’évaluation dans un répertoire distinct. Prévoir plusieurs heures.
-- **Reconstruction.** Les notebooks 03 et 03b étudient l’alignement. Les notebooks 04 et 05 entraînent les deux versions. Les archives de capture et de poses, nécessaires pour relancer ces expériences, restent hors du dépôt. Voir le [protocole de reconstruction](docs/reconstruction.md).
+- **Reconstruction.** Après installation et compilation, `python -m src.reproduction` recalcule les dix variantes de compression avec le modèle et les cinq JPEG de la démo, hors ligne. La compression JPEG entraîne un léger écart de score. Pour utiliser les images originales ou réentraîner le modèle, voir le [protocole de reconstruction](docs/reconstruction.md).
 - **Environnement local.** Sous Python 3.10, créer un environnement virtuel avec `python -m venv .venv`, l’activer, puis exécuter `python -m pip install -r requirements.txt`. Les notebooks demandent également un environnement Jupyter.
 - **Contrôles.** Pour les deux tests natifs, compiler avec `python -m src.compiler` (Visual C++ x64 sous Windows ou g++ avec OpenMP sous Linux). Lancer `python -m unittest discover -s tests -v`. Sans compilation, ces deux tests sont ignorés.
 

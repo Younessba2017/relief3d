@@ -1,20 +1,57 @@
 # Reconstruction de la chaussure
 
-## Reproduire le calcul
+## Préparer le moteur CPU
 
-Utiliser le notebook autonome 05 dans Colab ou exécuter les commandes suivantes à la racine du dépôt. Les commandes supposent Python, NumPy, SciPy, Pillow, Matplotlib et PyTorch disponibles dans le même environnement. Le moteur utilise Visual C++ x64 sous Windows ou g++ avec OpenMP sous Linux. Les ZIP de la capture et du modèle COLMAP restent hors Git.
+Depuis la racine du dépôt, dans un environnement Python 3.10, utiliser Visual C++ x64 sous Windows ou g++ avec OpenMP sous Linux.
 
 ```powershell
-$photos = "$HOME\Downloads\Relief3D_72_vues.zip"
-$poses = "$HOME\Downloads\Relief3D_alignement.zip"
+python -m pip install -r requirements.txt
 python -m src.compiler
 python -m unittest discover -s tests -v
-python -m src.ellipsoides $photos $poses
-python -m src.qualite $photos $poses
-python -m src.parcours
 ```
 
-Pour réexporter la visionneuse avec le premier prototype, exécuter le notebook 04 et placer ses deux sorties `comparaison.npy` et `metriques.json` dans `outputs/chaussure` ou les reproduire localement avec les fonctions ci-dessous. Dans le notebook 04 le fichier NPY se trouve dans le répertoire de calcul avant la création du ZIP.
+## Recalculer les dix variantes avec le dépôt public
+
+```powershell
+python -m src.reproduction
+```
+
+Le programme extrait les 18 155 gaussiennes de la [démo](../demo/reconstruction.html), recalcule les rendus des [cinq caméras de test](../configs/poses_test.json) et les compare aux JPEG intégrés. Il teste cinq niveaux d’élagage en 32 et 16 bits. Ce calcul utilise le modèle entraîné et fonctionne hors ligne après installation.
+
+Chaque exécution crée un dossier distinct dans `outputs/` et affiche le chemin du tableau `compression/courbe.csv`. Pour le modèle complet en 32 bits, nous obtenons 23,75 dB et un SSIM de 0,806 avec ces JPEG. Leur réencodage explique l’écart avec les [mesures sur les originaux](../results/compression/courbe.csv), 23,76 dB et 0,809. Les nombres de gaussiennes et les tailles des dix fichiers sont identiques dans notre environnement.
+
+## Refaire l’expérience avec les archives privées
+
+Les images montrent un intérieur privé. Demander les deux ZIP à l’équipe pour une vérification autorisée. Les placer ensemble, sans les décompresser, dans le dossier indiqué par `--archives`. Le programme vérifie les empreintes SHA-256 des deux fichiers avant le calcul.
+
+| Archive | Contenu |
+|---|---|
+| `Relief3D_72_vues.zip` | 72 images de la vidéo et répartition dans `vues.csv` |
+| `Relief3D_alignement.zip` | Poses COLMAP, nuage de 4 604 points et bilan de l’alignement |
+
+Pour vérifier le tableau du rapport en conservant les paramètres de la démo, exécuter la commande suivante dans PowerShell.
+
+```powershell
+python -m src.reproduction --archives "$HOME\Downloads"
+```
+
+Pour repartir de l’alignement COLMAP, réentraîner les quatre phases, évaluer les deux résolutions et recalculer la compression, ajouter l’option suivante.
+
+```powershell
+python -m src.reproduction --archives "$HOME\Downloads" --reentrainer
+```
+
+Les fichiers `mesures.json`, `par_vue.csv` et `pertes.csv` se trouvent dans le nouveau dossier de calcul. Les calculs parallèles peuvent légèrement varier malgré la graine fixe. Une seconde exécution a donné 18 154 gaussiennes et les mêmes scores arrondis à 512 × 288. Les cinq images réservées ont servi à l’alignement COLMAP. Seules les 39 autres vues alignées servent à l’optimisation.
+
+### Alternative sur Colab
+
+Importer le [notebook 05](../notebooks/05_reconstruction_dense.ipynb) sur un environnement CPU, exécuter toutes les cellules et sélectionner les deux ZIP ensemble à la demande. Le notebook entraîne et évalue la scène dense. Pour les dix variantes, utiliser les commandes locales ci-dessus. Les notebooks [03](../notebooks/03_alignement.ipynb) et [03b](../notebooks/03b_liaisons.ipynb) documentent l’alignement en amont.
+
+## Réexporter la visionneuse séparément
+
+Le bloc ci-dessous utilise le dossier d’un réentraînement complet. Remplacer `entrainement_XXXX` par son nom réel. La nouvelle page reste dans ce dossier de travail.
+
+Les appels à `train_run` et `evaluate` reproduisent le premier prototype pour la comparaison. Pour réutiliser le [notebook 04](../notebooks/04_gaussian_splatting.ipynb), placer ses sorties `comparaison.npy` et `metriques.json` dans le sous-dossier `prototype` et omettre ces deux appels.
 
 ```python
 from pathlib import Path
@@ -23,11 +60,12 @@ from src.evaluer_scene import evaluate
 from src.exporter_scene import export
 
 home = Path.home() / 'Downloads'
-base = Path('outputs/chaussure')
+dense = Path('outputs/entrainement_XXXX')
+base = dense / 'prototype'
 args = home/'Relief3D_72_vues.zip', home/'Relief3D_alignement.zip', base
 train_run(*args)
 evaluate(*args)
-export(Path('outputs/dense'), base, Path('demo/reconstruction.html'))
+export(dense, base, dense / 'reconstruction.html')
 ```
 
 ## Choix de calcul

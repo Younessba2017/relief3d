@@ -29,9 +29,15 @@ def ecrire(modele, chemin, type_):
 
 
 def etudier(capture, alignement, source, sortie, W=512):
+    return etudier_vues(source, sortie, charger(capture, alignement, W)[2])
+
+
+def etudier_vues(source, sortie, vues):
+    """Appliquer le même protocole aux photos originales ou aux références de la démo."""
     sortie = Path(sortie)
     sortie.mkdir(parents=True, exist_ok=True)
-    complet, vues = read(source), charger(capture, alignement, W)[2]
+    complet = read(source)
+    W = vues[0]['target'].shape[1]
     reference, lignes = Path(source).stat().st_size, []
     for part in (0, .1, .2, .3, .5):
         m = elaguer(complet, part) if part else complet
